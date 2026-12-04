@@ -5,3 +5,8 @@ https://github.com/intel-iot-devkit/sample-videos/blob/master/face-demographics-
 License: CC BY 4.0
 https://github.com/intel-iot-devkit/sample-videos/blob/master/LICENSE
 Video is used unchanged. Intended for pipeline FPS testing, not recognition accuracy evaluation.
+
+Additional multistream sample: head-pose-face-detection-female-and-male.mp4
+Source: Intel IoT DevKit sample-videos, CC BY 4.0
+https://github.com/intel-iot-devkit/sample-videos/blob/master/head-pose-face-detection-female-and-male.mp4
+Used unchanged; the same file is decoded independently by all streams.

@@ -42,3 +42,6 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Multistream benchmark binary
+/scripts/faceid_multistream

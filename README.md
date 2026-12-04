@@ -169,6 +169,60 @@ Script yêu cầu mật khẩu `sudo` nếu chưa có quyền Docker; dùng imag
 
 Nguồn video: [Intel IoT DevKit sample-videos](https://github.com/intel-iot-devkit/sample-videos), giấy phép **CC BY 4.0**; thông tin ghi công ở `videos/SOURCE.txt`. Video đo FPS không có người đã đăng ký trong gallery mặc định, nên nhãn `Unknown` là điều có thể xảy ra.
 
+## Chạy 16 luồng và màn hình 4×4
+
+`scripts/faceid_multistream.cpp` dùng lại phần nhận diện của ứng dụng C++ và tạo tối đa 16 bộ giải mã độc lập. Hiện CLI nhận một file video rồi mở file đó cho từng luồng; đây chưa phải giao diện chọn 16 file khác nhau. Các luồng dùng chung model, streammux/PGIE batch 1 và SGIE batch 16.
+
+Tải video bổ sung trên Ubuntu tại thư mục dự án:
+
+```bash
+mkdir -p videos
+curl -fL --retry 2 \
+  https://cdn.jsdelivr.net/gh/intel-iot-devkit/sample-videos@master/head-pose-face-detection-female-and-male.mp4 \
+  -o videos/head-pose-face-detection-female-and-male.mp4.part && \
+mv videos/head-pose-face-detection-female-and-male.mp4.part videos/head-pose-face-detection-female-and-male.mp4 && \
+touch videos/head-pose-face-detection-female-and-male.mp4.ready
+```
+
+Video Intel này có 1.719 khung hình, 768×432, 12 FPS, dài 143,25 giây. Nguồn và giấy phép nằm trong `videos/SOURCE.txt`.
+
+```bash
+# Trên Ubuntu: benchmark 1 luồng rồi 16 luồng, không hiển thị
+bash scripts/run_multistream_benchmark.sh
+
+# Trên Ubuntu, trong phiên desktop X11: mở cửa sổ 16 ô (4×4)
+bash scripts/run_grid_display.sh
+```
+
+Hai script yêu cầu quyền Docker qua `sudo`, dùng image đã có cục bộ và tự build chương trình. Container chạy nền, ghi log trực tiếp vào thư mục dự án kể cả khi đóng Terminal. Cửa sổ video kết thúc khi video hết hoặc người dùng đóng cửa sổ.
+
+Trong lưới, mỗi ô có số thứ tự, FPS xử lý riêng và kết quả nhận diện. FPS được đo từ khung đã qua suy luận, không phải số lần màn hình được làm mới. Chế độ `--realtime` đồng bộ đầu vào theo thời gian video; nếu pipeline chậm hơn nguồn, tốc độ thực tế vẫn có thể thấp hơn FPS gốc.
+
+Có thể build/chạy trực tiếp bên trong container đã cấu hình quyền hiển thị:
+
+```bash
+make APP=scripts/faceid_multistream SRC=scripts/faceid_multistream.cpp
+./scripts/faceid_multistream --video /workspace/app/videos/head-pose-face-detection-female-and-male.mp4 --streams 16 --display --realtime
+# Bỏ --display và --realtime để đo thông lượng không hiển thị.
+```
+
+Kết quả tham chiếu trên GPU đã mô tả ở trên, dùng video bổ sung:
+
+| Chế độ | FPS tổng | FPS trung bình mỗi luồng |
+| --- | ---: | ---: |
+| 1 luồng, không hiển thị | 287.910 | 287.910 |
+| 16 luồng, không hiển thị | 281.177 | 17.574 |
+| 16 luồng, lưới 4×4, có đồng bộ đầu vào | 150.148 | 9.384 |
+
+Lượt không hiển thị 16 luồng xử lý đủ **27.504 khung**, mỗi luồng 1.719 khung và 3.220 embedding. VRAM đỉnh lấy mẫu khoảng **561 MiB**. Lượt có lưới bị người dùng đóng cửa sổ sau khoảng 40 giây, nên số đo đó là quan sát trên đoạn đã chạy, **không phải kết quả chạy hết video**. Video này khác video trong bảng đo đơn luồng ở đầu README.
+
+FPS trung bình mỗi luồng là FPS tổng chia số luồng; các bộ đếm từng luồng vẫn độc lập. Với nội dung đầu vào giống nhau và mux luân phiên, tốc độ của các luồng gần bằng nhau. Thiết kế batch 1 và ghép lưới cho từng buffer chưa được tối ưu thông lượng.
+
+Log được giữ cục bộ, không đưa lên Git:
+
+- `videos/multistream-results/`: kết quả từng luồng và mẫu sử dụng GPU.
+- `videos/grid-display/`: log build, kiểm tra một luồng và cửa sổ 4×4.
+
 ## Chuẩn bị đưa lên GitHub
 
 Repository này bỏ qua ảnh, embedding, weights, engine, video cục bộ, log, file build, bản sao lưu và hai repo dependency. `models/labels.txt`, cấu hình và thông tin nguồn video vẫn được giữ.

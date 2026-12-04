@@ -119,6 +119,24 @@ Chế độ không hiển thị nhanh hơn khoảng **3,37 lần** so với có 
 
 Không suy rộng 404 FPS sang video 1080p/4K, nhiều mặt, gallery lớn hoặc nhiều luồng. Số mặt đủ kích thước để chạy SGIE và số danh tính trong gallery ảnh hưởng khối lượng xử lý. Những đại lượng này chưa được thống kê theo từng khung trong lượt đo.
 
+### 5.1. Thử nghiệm bổ sung: 16 luồng và hiển thị lưới 4×4
+
+Đầu vào bổ sung là video Intel `head-pose-face-detection-female-and-male.mp4`: 768×432, 12 FPS, 143,25 giây, 1.719 khung. Mỗi luồng có bộ giải mã riêng, đọc cùng file; các luồng chia sẻ pipeline suy luận và model. Giữ streammux/PGIE batch 1, SGIE batch 16, ngưỡng cosine 0.5. Đây không phải thử nghiệm 16 file có nội dung khác nhau hoặc 16 process độc lập.
+
+| Chế độ | Tổng khung quan sát | FPS tổng | FPS trung bình/luồng | VRAM đỉnh lấy mẫu |
+| --- | ---: | ---: | ---: | ---: |
+| 1 luồng, không hiển thị | 1.719 | 287,910 | 287,910 | 325 MiB |
+| 16 luồng, không hiển thị | 27.504 | 281,177 | 17,574 | 561 MiB |
+| 16 luồng, hiển thị 4×4 và đồng bộ đầu vào | 5.861 | 150,148 | 9,384 | Chưa tổng hợp |
+
+Lượt không hiển thị hoàn tất bình thường. Đã xác nhận đủ 1.719 khung và 3.220 embedding cho từng luồng; cả 16 nguồn đều chạy phát hiện và ArcFace. Thông lượng tổng được đo sau khi tất cả các luồng đã đi qua 30 khung khởi động. Ngoài trung bình toàn pipeline, code ghi riêng số khung, thời gian và FPS từng nguồn. Giá trị trung bình theo luồng không phải một giới hạn tốc độ được áp đặt cho từng nguồn.
+
+Ở lượt hiển thị, `nvmultistreamtiler` ghép 4 hàng × 4 cột, kích thước đầu ra 1600×900; nhận diện và thống kê được thực hiện trước khi ghép. Nhãn số luồng/FPS được thêm sau tiler. Hàng đợi trước sink cho phép bỏ ảnh ghép cũ khi cần, không chủ động bỏ khung trước suy luận. `identity sync=true` ở đầu vào đồng bộ theo timestamp video.
+
+**Lượt hiển thị chưa chạy hết video:** cửa sổ được đóng sau khoảng 40,43 giây. Log ghi `complete=0`, tổng 5.861 khung và 365–367 khung cho từng luồng. Do đó 150,148 FPS là quan sát trên khoảng đã xử lý (sau warmup khoảng 35,66 giây), không dùng làm kết quả hoàn tất. Giá trị từng nguồn khoảng 9,38 FPS nhất quán với tổng khoảng 150 FPS chia 16.
+
+Chi phí hiển thị khiến thông lượng quan sát giảm so với lượt không hiển thị. Mux batch 1 làm tiler ghép lại toàn bộ lưới khi có từng buffer đi qua; chưa profile riêng từng công đoạn để xác định tỷ trọng chi phí. Cấu hình hiện tại đạt tốc độ xử lý cao hơn nhu cầu 16 × 12 = 192 FPS khi không hiển thị, nhưng lượt có lưới chưa theo kịp tốc độ nguồn. Chưa đạt yêu cầu 16 × 30 = 480 FPS. Đây là kết quả của cấu hình thử, không phải kết luận về giới hạn tối ưu của GPU.
+
 ## 6. Hạn chế
 
 1. **Chưa đánh giá độ chính xác:** chưa có tập test gán nhãn, FAR/FRR, ROC hoặc kiểm chứng ngưỡng 0.5. Video benchmark không phải tập xác thực danh tính.
