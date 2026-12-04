@@ -1,0 +1,44 @@
+# Local face images and identity embeddings
+/face_db/
+/face_gallery/
+
+# Third-party repositories: clone separately (see README.md)
+/DeepStream-Yolo/
+/ultralytics/
+
+# Build outputs and model artifacts
+/build/
+/deepstream_faceid_cpp
+*.o
+*.so
+*.engine
+*.onnx
+*.pt
+*.pth
+*.gguf
+
+# Local demo media and generated results; keep video attribution
+/videos/*
+!/videos/SOURCE.txt
+/outputs/
+*.log
+*.ready
+*.part
+
+# Local archives, file listings and source backups
+/deepstream_review.tar.gz
+/project_tree.txt
+/run_docker.sh
+*.bak
+
+# Python / editor / local environment
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+.vscode/
+.idea/
+.DS_Store

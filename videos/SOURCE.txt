@@ -1,0 +1,7 @@
+Sample: face-demographics-walking-and-pause.mp4
+Source: Intel IoT DevKit sample videos
+https://github.com/intel-iot-devkit/sample-videos
+https://github.com/intel-iot-devkit/sample-videos/blob/master/face-demographics-walking-and-pause.mp4
+License: CC BY 4.0
+https://github.com/intel-iot-devkit/sample-videos/blob/master/LICENSE
+Video is used unchanged. Intended for pipeline FPS testing, not recognition accuracy evaluation.

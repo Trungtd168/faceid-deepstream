@@ -1,0 +1,23 @@
+Run from the project directory on Ubuntu:
+  bash scripts/run_video_demo.sh
+
+The launcher builds inside Docker, then measures:
+1. Video with display, unlimited speed (sync=0).
+2. Video without display (--headless), unlimited speed.
+Both modes run YOLO face detection, ArcFace embeddings, matching and OSD.
+Average FPS excludes the first 30 processed frames and model loading.
+The summary measures throughput at the OSD input, not display latency.
+A pipeline error marks the result as INCOMPLETE.
+The gallery and recognition threshold (0.5) are unchanged.
+People not in the gallery should appear as Unknown.
+
+Inside the DeepStream container:
+  ./deepstream_faceid_cpp                     # webcam
+  ./deepstream_faceid_cpp --video /workspace/app/videos/face-demographics-walking-and-pause.mp4
+  ./deepstream_faceid_cpp --video /workspace/app/videos/face-demographics-walking-and-pause.mp4 --headless
+  ./deepstream_faceid_cpp --video /workspace/app/videos/face-demographics-walking-and-pause.mp4 --realtime
+
+--realtime plays at the original rate; use unlimited mode for throughput.
+Results: videos/benchmark.log
+Sample attribution: videos/SOURCE.txt
+Original source backup: scripts/deepstream_faceid_webcam.cpp.bak
